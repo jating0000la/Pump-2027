@@ -24,6 +24,7 @@ export function AppLayout() {
             </NavLink>
             <NavLink to="/tank-master">Tank Master</NavLink>
             <NavLink to="/daily-entry">Daily Entry</NavLink>
+            <NavLink to="/payment-collection">Payment Collection</NavLink>
             <NavLink to="/stock-report">Stock Report</NavLink>
             <NavLink to="/fuel-rate">Fuel Rate</NavLink>
           </nav>

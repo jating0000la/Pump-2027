@@ -164,6 +164,7 @@ code {
 
 .site-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   margin-left: auto;
@@ -1747,6 +1748,125 @@ code {
 
   .brand-name {
     display: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.collection-method-totals {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.collection-method-total {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+}
+
+.collection-method-total > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.collection-method-total > strong {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.collection-nozzles {
+  min-width: 0;
+  margin: 24px 0;
+  padding: 0;
+  border: 0;
+}
+
+.collection-nozzles legend {
+  margin-bottom: 8px;
+}
+
+.collection-nozzle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0 10px;
+}
+
+.collection-nozzle {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(2, 6, 12, 0.35);
+  cursor: pointer;
+}
+
+.collection-nozzle.is-selected {
+  border-color: var(--accent);
+  background: rgba(94, 234, 212, 0.06);
+}
+
+.collection-nozzle input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+
+.collection-nozzle-copy {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.collection-nozzle-placeholder {
+  margin-top: 12px;
+  padding: 20px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.collection-save-error {
+  color: var(--bad);
+  border-color: rgba(251, 113, 133, 0.4);
+}
+
+.collection-table {
+  min-width: 900px;
+}
+
+.collection-reference {
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+.collection-table .badge {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .collection-method-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
