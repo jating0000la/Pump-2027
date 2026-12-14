@@ -1,5 +1,6 @@
+import { useData } from '../features/data/DataProvider';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { PageLink as Link } from '../components/PageLink';
 import { FuelInTable } from '../features/daily-entry/components/FuelInTable';
 import { NozzleEntryTable } from '../features/daily-entry/components/NozzleEntryTable';
 import {
@@ -12,12 +13,11 @@ import { useFuelRates } from '../features/fuel-rates/use-fuel-rates';
 import { TankWiseStockTable } from '../features/stock-report/components/TankWiseStockTable';
 import { buildStockReport } from '../features/stock-report/stock-report';
 import { formatNumber } from '../features/tanks/tank-math';
-import { loadTanks } from '../features/tanks/tank-storage';
 
 export function StockReportPage() {
   const { nozzleEntries, fuelInEntries, dipTests, openingStocks } = useDailyEntry();
   const { rates } = useFuelRates();
-  const [tanks] = useState(loadTanks);
+  const { tanks } = useData();
   const [shiftDate, setShiftDate] = useState(todayIsoDate);
 
   const report = useMemo(
@@ -100,8 +100,8 @@ export function StockReportPage() {
           <p className="eyebrow">Shift</p>
           <h2 id="stock-report-date-heading">Report date</h2>
           <p className="muted">
-            Every tank in Tank Master is listed. Tanks with no movement on the date retain
-            their carried stock balance.
+            Every tank in Tank Master is listed. Tanks with no movement on the date retain their
+            carried stock balance.
           </p>
         </div>
 
@@ -128,17 +128,14 @@ export function StockReportPage() {
           <div>
             <p className="eyebrow">Reconciliation</p>
             <h2 id="stock-report-heading">
-              Tank-wise stock{' '}
-              <span className="count-badge">{report.totals.tankCount}</span>
+              Tank-wise stock <span className="count-badge">{report.totals.tankCount}</span>
             </h2>
             <p className="muted">
-              Closing stock = (opening + received + testing) − sales. Actual sales =
-              sales − testing.
+              Closing stock = (opening + received + testing) − sales. Actual sales = sales −
+              testing.
             </p>
           </div>
-          {hasDate && (
-            <span className="badge badge-accent">{formatShiftDate(shiftDate)}</span>
-          )}
+          {hasDate && <span className="badge badge-accent">{formatShiftDate(shiftDate)}</span>}
         </div>
 
         <p className="table-scroll-hint">Scroll horizontally to see every report column.</p>
@@ -153,14 +150,13 @@ export function StockReportPage() {
         )}
 
         <p className="storage-note">
-          Opening stock is calculated from the previous day's closing stock. Each tank's
-          earliest opening stock entry sets its starting balance.{' '}
-          Actual sales = sales − testing. Difference = closing stock −
-          dip litres, so a positive value means book stock is higher than the measured dip. Gross
-          amount = actual sales × the latest fuel rate effective on the shift date, in the pump's
-          currency. Missing dips or rates show as —. {report.totals.dipCount} of{' '}
-          {report.totals.tankCount}{' '}
-          {report.totals.tankCount === 1 ? 'tank has' : 'tanks have'} a dip on this date.
+          Opening stock is calculated from the previous day's closing stock. Each tank's earliest
+          opening stock entry sets its starting balance. Actual sales = sales − testing. Difference
+          = closing stock − dip litres, so a positive value means book stock is higher than the
+          measured dip. Gross amount = actual sales × the latest fuel rate effective on the shift
+          date, in the pump's currency. Missing dips or rates show as —. {report.totals.dipCount} of{' '}
+          {report.totals.tankCount} {report.totals.tankCount === 1 ? 'tank has' : 'tanks have'} a
+          dip on this date.
         </p>
       </section>
 
@@ -169,8 +165,7 @@ export function StockReportPage() {
           <div>
             <p className="eyebrow">Readings</p>
             <h2 id="report-nozzle-heading">
-              Nozzle readings{' '}
-              <span className="count-badge">{dayNozzleEntries.length}</span>
+              Nozzle readings <span className="count-badge">{dayNozzleEntries.length}</span>
             </h2>
             <p className="muted">
               Nozzle readings for {hasDate ? formatShiftDate(shiftDate) : 'the selected date'}.
@@ -190,8 +185,7 @@ export function StockReportPage() {
           <div>
             <p className="eyebrow">Stock log</p>
             <h2 id="report-fuel-in-heading">
-              Fuel in entries{' '}
-              <span className="count-badge">{dayFuelInEntries.length}</span>
+              Fuel in entries <span className="count-badge">{dayFuelInEntries.length}</span>
             </h2>
             <p className="muted">
               Purchases and testing draws for{' '}

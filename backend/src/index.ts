@@ -13,6 +13,9 @@ const server: Server = app.listen(env.PORT, env.HOST, () => {
     'Pump API is listening',
   );
 });
+server.requestTimeout = 30_000;
+server.headersTimeout = 15_000;
+server.keepAliveTimeout = 5_000;
 
 server.on('error', (err) => {
   logger.fatal({ err, port: env.PORT }, 'HTTP server failed to start');

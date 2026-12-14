@@ -9,6 +9,7 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.migrations.example
 
 # Logs
 logs/*.log
@@ -28,3 +29,7 @@ Thumbs.db
 
 # PM2
 .pm2/
+
+# Local security verification artifacts
+.audit/
+backups/

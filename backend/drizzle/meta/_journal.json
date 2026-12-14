@@ -36,6 +36,20 @@
       "when": 1797258108357,
       "tag": "0004_strange_selene",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797269090170,
+      "tag": "0005_material_maestro",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797269872583,
+      "tag": "0006_certain_thunderbolt_ross",
+      "breakpoints": true
     }
   ]
 }

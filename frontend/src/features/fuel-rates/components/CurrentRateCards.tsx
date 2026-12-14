@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { PageLink as Link } from '../../../components/PageLink';
 import { fuelClassName } from '../../tanks/tank-math';
 import { formatCreatedAt, formatRate, formatShiftDate } from '../fuel-rate-utils';
 import type { FuelRateRecord } from '../types';

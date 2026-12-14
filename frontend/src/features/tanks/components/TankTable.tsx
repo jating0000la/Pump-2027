@@ -4,7 +4,7 @@ import type { TankRecord } from '../types';
 type TankTableProps = {
   tanks: TankRecord[];
   editingId: string | null;
-  onEdit: (tank: TankRecord) => void;
+  onEdit?: (tank: TankRecord) => void;
 };
 
 function formatUpdatedAt(value: string): string {
@@ -116,7 +116,8 @@ export function TankTable({ tanks, editingId, onEdit }: TankTableProps) {
                       className="button button-small"
                       type="button"
                       aria-label={`Edit ${tank.name}`}
-                      onClick={() => onEdit(tank)}
+                      disabled={!onEdit}
+                      onClick={() => onEdit?.(tank)}
                     >
                       Edit
                     </button>

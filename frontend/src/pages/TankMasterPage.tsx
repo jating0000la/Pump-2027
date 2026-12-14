@@ -1,3 +1,4 @@
+import { useAuth } from '../features/auth/AuthProvider';
 import { useState } from 'react';
 import { TankForm } from '../features/tanks/components/TankForm';
 import { TankTable } from '../features/tanks/components/TankTable';
@@ -6,6 +7,7 @@ import type { TankDraft, TankRecord } from '../features/tanks/types';
 import { useTankMaster } from '../features/tanks/use-tank-master';
 
 export function TankMasterPage() {
+  const { user } = useAuth();
   const { tanks, addTank, updateTank, removeTank } = useTankMaster();
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -14,11 +16,11 @@ export function TankMasterPage() {
   const fuelTypeCount = new Set(tanks.map((tank) => tank.fuel.toLowerCase())).size;
   const nozzleCount = tanks.reduce((total, tank) => total + tank.nozzles.length, 0);
 
-  function handleSave(draft: TankDraft) {
+  async function handleSave(draft: TankDraft) {
     if (editingTank) {
-      updateTank(editingTank.id, draft);
+      await updateTank(editingTank.id, draft);
     } else {
-      addTank(draft);
+      await addTank(draft);
     }
 
     setEditingId(null);
@@ -33,8 +35,8 @@ export function TankMasterPage() {
     setEditingId(null);
   }
 
-  function handleDelete(id: string) {
-    removeTank(id);
+  async function handleDelete(id: string) {
+    await removeTank(id);
     setEditingId(null);
   }
 
@@ -45,8 +47,8 @@ export function TankMasterPage() {
           <p className="eyebrow">Master data</p>
           <h1>Tank Master</h1>
           <p className="lede">
-            Map every tank to one fuel type, with as many nozzles and machines as it has. Radius
-            and geometric capacity are calculated from the tank dimensions in centimetres.
+            Map every tank to one fuel type, with as many nozzles and machines as it has. Radius and
+            geometric capacity are calculated from the tank dimensions in centimetres.
           </p>
         </div>
 
@@ -72,14 +74,16 @@ export function TankMasterPage() {
         </div>
       </header>
 
-      <TankForm
-        key={editingTank?.id ?? 'new'}
-        tanks={tanks}
-        editingTank={editingTank}
-        onSave={handleSave}
-        onCancelEdit={handleCancelEdit}
-        onDelete={handleDelete}
-      />
+      {user?.role === 'admin' && (
+        <TankForm
+          key={editingTank?.id ?? 'new'}
+          tanks={tanks}
+          editingTank={editingTank}
+          onSave={handleSave}
+          onCancelEdit={handleCancelEdit}
+          onDelete={handleDelete}
+        />
+      )}
 
       <section className="panel records-panel" aria-labelledby="records-heading">
         <div className="panel-heading">
@@ -98,12 +102,13 @@ export function TankMasterPage() {
           </div>
         </div>
 
-        <TankTable tanks={tanks} editingId={editingId} onEdit={handleEdit} />
+        <TankTable
+          tanks={tanks}
+          editingId={editingId}
+          onEdit={user?.role === 'admin' ? handleEdit : undefined}
+        />
 
-        <p className="storage-note">
-          Changes are saved automatically in this browser. The data layer can be swapped to the API
-          without changing this screen.
-        </p>
+        <p className="storage-note">Changes are saved securely in the shared database.</p>
       </section>
     </div>
   );

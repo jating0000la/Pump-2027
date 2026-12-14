@@ -9,7 +9,7 @@ import type { OpeningStockEntry } from '../types';
 
 type OpeningStockTableProps = {
   entries: OpeningStockEntry[];
-  onDelete: (entry: OpeningStockEntry) => void;
+  onDelete?: (entry: OpeningStockEntry) => void;
 };
 
 export function OpeningStockTable({ entries, onDelete }: OpeningStockTableProps) {
@@ -22,9 +22,7 @@ export function OpeningStockTable({ entries, onDelete }: OpeningStockTableProps)
     );
   }
 
-  const sortedEntries = [...entries].sort((a, b) =>
-    compareOpeningStockEntries(b, a),
-  );
+  const sortedEntries = [...entries].sort((a, b) => compareOpeningStockEntries(b, a));
 
   return (
     <div className="table-wrap">
@@ -53,9 +51,7 @@ export function OpeningStockTable({ entries, onDelete }: OpeningStockTableProps)
               </td>
               <td>{entry.tank}</td>
               <td>
-                <span className={`fuel-badge ${fuelClassName(entry.fuel)}`}>
-                  {entry.fuel}
-                </span>
+                <span className={`fuel-badge ${fuelClassName(entry.fuel)}`}>{entry.fuel}</span>
               </td>
               <td className="numeric sale-qty">{formatQty(entry.qty)}</td>
               <td className="actions-cell">
@@ -65,7 +61,8 @@ export function OpeningStockTable({ entries, onDelete }: OpeningStockTableProps)
                   aria-label={`Delete ${entry.tank} opening stock for ${formatShiftDate(
                     entry.shiftDate,
                   )}`}
-                  onClick={() => onDelete(entry)}
+                  disabled={!onDelete}
+                  onClick={() => onDelete?.(entry)}
                 >
                   Delete
                 </button>

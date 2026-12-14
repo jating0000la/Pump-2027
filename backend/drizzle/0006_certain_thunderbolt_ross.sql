@@ -1,0 +1,2 @@
+ALTER TABLE "fuel_in_entries" DROP CONSTRAINT "fuel_in_entries_details_valid";--> statement-breakpoint
+ALTER TABLE "fuel_in_entries" ADD CONSTRAINT "fuel_in_entries_details_valid" CHECK (("fuel_in_entries"."purpose" = 'Purchase' and coalesce(length(trim("fuel_in_entries"."invoice_no")),0) > 0) or ("fuel_in_entries"."purpose" = 'Testing' and coalesce(length(trim("fuel_in_entries"."nozzle")),0) > 0));

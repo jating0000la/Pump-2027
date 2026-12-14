@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { PageLink as Link } from '../components/PageLink';
 
 export function NotFoundPage() {
   return (
@@ -10,8 +10,8 @@ export function NotFoundPage() {
         at <code>/api</code>.
       </p>
       <div className="hero-actions">
-        <Link className="button button-primary" to="/">
-          Back to overview
+        <Link className="button button-primary" to="/tank-master">
+          Back to Tank Master
         </Link>
       </div>
     </section>

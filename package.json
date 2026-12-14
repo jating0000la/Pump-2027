@@ -29,5 +29,10 @@
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
   }
 }

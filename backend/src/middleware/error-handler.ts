@@ -15,6 +15,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   // The response has already started; we cannot send a JSON error anymore.
   if (res.headersSent) {
     logger.error({ err, requestId }, 'Error occurred after response headers were sent');
+    _next(err);
     return;
   }
 
@@ -45,6 +46,20 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     return;
   }
 
+  const databaseCode = (err as { code?: unknown })?.code;
+  if (databaseCode === '23505' || databaseCode === '23503' || databaseCode === '23514') {
+    res
+      .status(409)
+      .json({
+        error: {
+          code: 'DATA_CONFLICT',
+          message: 'This change conflicts with an existing record or a data validation rule.',
+          requestId,
+        },
+      });
+    return;
+  }
+
   // Malformed JSON is rejected by express.json() before it reaches a route.
   if (err instanceof SyntaxError && 'body' in err) {
     res.status(400).json({
@@ -57,7 +72,8 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     return;
   }
 
-  const statusCandidate = (err as { status?: unknown; statusCode?: unknown }).status ??
+  const statusCandidate =
+    (err as { status?: unknown; statusCode?: unknown }).status ??
     (err as { statusCode?: unknown }).statusCode;
   const statusCode =
     typeof statusCandidate === 'number' && statusCandidate >= 400 && statusCandidate < 600

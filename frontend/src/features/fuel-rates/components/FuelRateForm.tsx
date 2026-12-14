@@ -1,12 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { PageLink as Link } from '../../../components/PageLink';
 import { isValidShiftDate } from '../fuel-rate-storage';
-import {
-  findRateForShift,
-  formatRate,
-  formatShiftDate,
-  todayIsoDate,
-} from '../fuel-rate-utils';
+import { findRateForShift, formatRate, formatShiftDate, todayIsoDate } from '../fuel-rate-utils';
 import type { FuelRateDraft, FuelRateRecord } from '../types';
 
 type FuelRateFormValues = {
@@ -20,10 +15,12 @@ type FuelRateFormErrors = Partial<Record<keyof FuelRateFormValues, string>>;
 type FuelRateFormProps = {
   fuelNames: string[];
   rates: FuelRateRecord[];
-  onSave: (draft: FuelRateDraft) => void;
+  onSave: (draft: FuelRateDraft) => Promise<void>;
 };
 
 export function FuelRateForm({ fuelNames, rates, onSave }: FuelRateFormProps) {
+  const [busy, setBusy] = useState(false);
+  const [requestError, setRequestError] = useState('');
   const [values, setValues] = useState<FuelRateFormValues>(() => ({
     shiftDate: todayIsoDate(),
     fuelName: fuelNames.length === 1 ? fuelNames[0] : '',
@@ -52,8 +49,10 @@ export function FuelRateForm({ fuelNames, rates, onSave }: FuelRateFormProps) {
     });
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
+    setRequestError('');
 
     const nextErrors: FuelRateFormErrors = {};
     const shiftDate = values.shiftDate.trim();
@@ -88,11 +87,19 @@ export function FuelRateForm({ fuelNames, rates, onSave }: FuelRateFormProps) {
 
     const wasUpdate = Boolean(findRateForShift(rates, fuelName, shiftDate));
 
-    onSave({
-      shiftDate,
-      fuelName,
-      ratePerLiter,
-    });
+    setBusy(true);
+    try {
+      await onSave({
+        shiftDate,
+        fuelName,
+        ratePerLiter,
+      });
+    } catch (err) {
+      setRequestError(err instanceof Error ? err.message : 'Save failed.');
+      return;
+    } finally {
+      setBusy(false);
+    }
 
     setValues((current) => ({ ...current, fuelName: '', ratePerLiter: '' }));
     setFeedback(
@@ -115,115 +122,122 @@ export function FuelRateForm({ fuelNames, rates, onSave }: FuelRateFormProps) {
       </div>
 
       <form onSubmit={handleSubmit} noValidate>
-        <div className="form-grid form-grid-3">
-          <label className="field" htmlFor="fuel-rate-shift">
-            <span className="field-label">
-              Shift date <em>*</em>
-            </span>
-            <input
-              id="fuel-rate-shift"
-              type="date"
-              value={values.shiftDate}
-              aria-invalid={Boolean(errors.shiftDate)}
-              aria-describedby={errors.shiftDate ? 'fuel-rate-shift-error' : undefined}
-              onChange={(event) => updateField('shiftDate', event.target.value)}
-            />
-            {errors.shiftDate && (
-              <span className="field-error" id="fuel-rate-shift-error" role="alert">
-                {errors.shiftDate}
-              </span>
-            )}
-          </label>
-
-          <label className="field" htmlFor="fuel-rate-fuel">
-            <span className="field-label">
-              Fuel name <em>*</em>
-            </span>
-            <select
-              id="fuel-rate-fuel"
-              value={values.fuelName}
-              disabled={!hasFuels}
-              aria-invalid={Boolean(errors.fuelName)}
-              aria-describedby={errors.fuelName ? 'fuel-rate-fuel-error' : 'fuel-rate-fuel-hint'}
-              onChange={(event) => updateField('fuelName', event.target.value)}
-            >
-              <option value="">{hasFuels ? 'Select a fuel' : 'No fuels in Tank Master'}</option>
-              {fuelNames.map((fuelName) => (
-                <option key={fuelName} value={fuelName}>
-                  {fuelName}
-                </option>
-              ))}
-            </select>
-            {errors.fuelName ? (
-              <span className="field-error" id="fuel-rate-fuel-error" role="alert">
-                {errors.fuelName}
-              </span>
-            ) : (
-              <span className="field-hint" id="fuel-rate-fuel-hint">
-                Fuel options come from the Tank Master records.
-              </span>
-            )}
-          </label>
-
-          <label className="field" htmlFor="fuel-rate-value">
-            <span className="field-label">
-              Rate / litre <em>*</em>
-            </span>
-            <input
-              id="fuel-rate-value"
-              type="number"
-              inputMode="decimal"
-              min="0.01"
-              max="100000"
-              step="0.01"
-              value={values.ratePerLiter}
-              placeholder="e.g. 94.50"
-              aria-invalid={Boolean(errors.ratePerLiter)}
-              aria-describedby={
-                errors.ratePerLiter
-                  ? 'fuel-rate-value-error'
-                  : existingRate
-                    ? 'fuel-rate-value-hint'
-                    : undefined
-              }
-              onChange={(event) => updateField('ratePerLiter', event.target.value)}
-            />
-            {errors.ratePerLiter ? (
-              <span className="field-error" id="fuel-rate-value-error" role="alert">
-                {errors.ratePerLiter}
-              </span>
-            ) : existingRate ? (
-              <span className="field-hint" id="fuel-rate-value-hint">
-                Existing rate: {formatRate(existingRate.ratePerLiter)}. Saving will update it.
-              </span>
-            ) : (
-              <span className="field-hint">Price in the pump's currency, per litre.</span>
-            )}
-          </label>
-        </div>
-
-        {!hasFuels && (
-          <p className="form-notice">
-            Fuel names are configured in Tank Master. Add a tank with a fuel type first, then come
-            back to record its rate.
+        {requestError && (
+          <p role="alert" className="form-notice">
+            {requestError}
           </p>
         )}
+        <fieldset className="pending-fields" disabled={busy}>
+          <div className="form-grid form-grid-3">
+            <label className="field" htmlFor="fuel-rate-shift">
+              <span className="field-label">
+                Shift date <em>*</em>
+              </span>
+              <input
+                id="fuel-rate-shift"
+                type="date"
+                value={values.shiftDate}
+                aria-invalid={Boolean(errors.shiftDate)}
+                aria-describedby={errors.shiftDate ? 'fuel-rate-shift-error' : undefined}
+                onChange={(event) => updateField('shiftDate', event.target.value)}
+              />
+              {errors.shiftDate && (
+                <span className="field-error" id="fuel-rate-shift-error" role="alert">
+                  {errors.shiftDate}
+                </span>
+              )}
+            </label>
 
-        {feedback && (
-          <p className="form-success" role="status">
-            {feedback}
-          </p>
-        )}
+            <label className="field" htmlFor="fuel-rate-fuel">
+              <span className="field-label">
+                Fuel name <em>*</em>
+              </span>
+              <select
+                id="fuel-rate-fuel"
+                value={values.fuelName}
+                disabled={!hasFuels}
+                aria-invalid={Boolean(errors.fuelName)}
+                aria-describedby={errors.fuelName ? 'fuel-rate-fuel-error' : 'fuel-rate-fuel-hint'}
+                onChange={(event) => updateField('fuelName', event.target.value)}
+              >
+                <option value="">{hasFuels ? 'Select a fuel' : 'No fuels in Tank Master'}</option>
+                {fuelNames.map((fuelName) => (
+                  <option key={fuelName} value={fuelName}>
+                    {fuelName}
+                  </option>
+                ))}
+              </select>
+              {errors.fuelName ? (
+                <span className="field-error" id="fuel-rate-fuel-error" role="alert">
+                  {errors.fuelName}
+                </span>
+              ) : (
+                <span className="field-hint" id="fuel-rate-fuel-hint">
+                  Fuel options come from the Tank Master records.
+                </span>
+              )}
+            </label>
 
-        <div className="form-actions">
-          <button className="button button-primary" type="submit" disabled={!hasFuels}>
-            {existingRate ? 'Update rate' : 'Save rate'}
-          </button>
-          <span className="form-actions-spacer" />
-          <Link className="button" to="/tank-master">
-            Manage fuels
-          </Link>
-        </div>
+            <label className="field" htmlFor="fuel-rate-value">
+              <span className="field-label">
+                Rate / litre <em>*</em>
+              </span>
+              <input
+                id="fuel-rate-value"
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                max="100000"
+                step="0.01"
+                value={values.ratePerLiter}
+                placeholder="e.g. 94.50"
+                aria-invalid={Boolean(errors.ratePerLiter)}
+                aria-describedby={
+                  errors.ratePerLiter
+                    ? 'fuel-rate-value-error'
+                    : existingRate
+                      ? 'fuel-rate-value-hint'
+                      : undefined
+                }
+                onChange={(event) => updateField('ratePerLiter', event.target.value)}
+              />
+              {errors.ratePerLiter ? (
+                <span className="field-error" id="fuel-rate-value-error" role="alert">
+                  {errors.ratePerLiter}
+                </span>
+              ) : existingRate ? (
+                <span className="field-hint" id="fuel-rate-value-hint">
+                  Existing rate: {formatRate(existingRate.ratePerLiter)}. Saving will update it.
+                </span>
+              ) : (
+                <span className="field-hint">Price in the pump's currency, per litre.</span>
+              )}
+            </label>
+          </div>
+
+          {!hasFuels && (
+            <p className="form-notice">
+              Fuel names are configured in Tank Master. Add a tank with a fuel type first, then come
+              back to record its rate.
+            </p>
+          )}
+
+          {feedback && (
+            <p className="form-success" role="status">
+              {feedback}
+            </p>
+          )}
+
+          <div className="form-actions">
+            <button className="button button-primary" type="submit" disabled={!hasFuels}>
+              {existingRate ? 'Update rate' : 'Save rate'}
+            </button>
+            <span className="form-actions-spacer" />
+            <Link className="button" to="/tank-master">
+              Manage fuels
+            </Link>
+          </div>
+        </fieldset>
       </form>
     </section>
   );

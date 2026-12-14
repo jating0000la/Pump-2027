@@ -1,4 +1,8 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/+$/, '');
+let csrfToken = '';
+export function setCsrfToken(token: string) {
+  csrfToken = token;
+}
 
 type ApiErrorPayload = {
   error?: {
@@ -35,12 +39,15 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const headers = new Headers(init.headers);
 
   headers.set('Accept', 'application/json');
+  headers.set('X-Pump-Request', '1');
+  if (csrfToken) headers.set('X-CSRF-Token', csrfToken);
   if (typeof init.body === 'string') {
     headers.set('Content-Type', 'application/json');
   }
 
   const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
     ...init,
+    credentials: 'same-origin',
     headers,
   });
 
@@ -53,6 +60,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       payload = null;
     }
 
+    if (response.status === 401 && !normalizedPath.startsWith('/auth/login'))
+      window.dispatchEvent(new Event('session-expired'));
     throw new ApiError(response.status, payload);
   }
 

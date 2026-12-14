@@ -1,6 +1,10 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { PAGE_LABELS, useAuth, type Page } from '../features/auth/AuthProvider';
+import { useState } from 'react';
 
 export function AppLayout() {
+  const auth = useAuth();
+  const [error, setError] = useState('');
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">
@@ -19,31 +23,37 @@ export function AppLayout() {
           </Link>
 
           <nav className="site-nav" aria-label="Primary">
-            <NavLink to="/" end>
-              Overview
-            </NavLink>
-            <NavLink to="/tank-master">Tank Master</NavLink>
-            <NavLink to="/daily-entry">Daily Entry</NavLink>
-            <NavLink to="/payment-collection">Payment Collection</NavLink>
-            <NavLink to="/stock-report">Stock Report</NavLink>
-            <NavLink to="/fuel-rate">Fuel Rate</NavLink>
+            {Object.entries(PAGE_LABELS)
+              .filter(([page]) => auth.can(page as Page))
+              .map(([page, label]) => (
+                <NavLink key={page} to={`/${page}`}>
+                  {label}
+                </NavLink>
+              ))}
+            {auth.user?.role === 'admin' && <NavLink to="/users">Users &amp; Access</NavLink>}
           </nav>
 
           <div className="header-meta">
-            <span className="badge">foundation v0.1.0</span>
-            <a className="header-link" href="/api/health" target="_blank" rel="noreferrer">
-              API health
-            </a>
+            <Link className="header-link" to="/account">
+              {auth.user?.username}
+            </Link>
+            <button
+              className="button button-small"
+              onClick={() => void auth.logout().catch((err) => setError(err.message))}
+            >
+              Sign out
+            </button>
           </div>
         </div>
       </header>
 
       <main className="site-main" id="main">
+        {error && <p role="alert">{error}</p>}
         <Outlet />
       </main>
 
       <footer className="site-footer">
-        <span>React · Express · PostgreSQL · Drizzle · PM2 · Caddy</span>
+        <span>Fuel operations &amp; collections</span>
         <span>Pump 2027</span>
       </footer>
     </div>

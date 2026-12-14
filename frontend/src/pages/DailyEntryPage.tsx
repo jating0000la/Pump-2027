@@ -1,3 +1,5 @@
+import { useData } from '../features/data/DataProvider';
+import { useAuth } from '../features/auth/AuthProvider';
 import { useMemo, useState } from 'react';
 import { DipTestForm } from '../features/daily-entry/components/DipTestForm';
 import { DipTestTable } from '../features/daily-entry/components/DipTestTable';
@@ -38,7 +40,10 @@ export function DailyEntryPage() {
     saveOpeningStock,
     removeOpeningStock,
   } = useDailyEntry();
-  const [options] = useState(loadDailyEntryOptions);
+  const { tanks } = useData();
+  const { user } = useAuth();
+  const [deleteError, setDeleteError] = useState('');
+  const options = useMemo(() => loadDailyEntryOptions(tanks), [tanks]);
   const [tab, setTab] = useState<DailyEntryTab>('nozzle');
 
   const today = todayIsoDate();
@@ -60,35 +65,55 @@ export function DailyEntryPage() {
     return { sales, purchases, testing, dips, opening };
   }, [today, nozzleEntries, fuelInEntries, dipTests, openingStocks]);
 
-  function handleDeleteNozzleEntry(entry: NozzleEntry) {
+  async function handleDeleteNozzleEntry(entry: NozzleEntry) {
     const label = `${entry.nozzle} reading for ${formatShiftDate(entry.shiftDate)}`;
 
     if (window.confirm(`Delete ${label}?`)) {
-      removeNozzleEntry(entry.id);
+      try {
+        await removeNozzleEntry(entry.id);
+        setDeleteError('');
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : 'Delete failed.');
+      }
     }
   }
 
-  function handleDeleteFuelInEntry(entry: FuelInEntry) {
+  async function handleDeleteFuelInEntry(entry: FuelInEntry) {
     const label = `${entry.purpose} entry for ${formatShiftDate(entry.shiftDate)}`;
 
     if (window.confirm(`Delete ${label}?`)) {
-      removeFuelInEntry(entry.id);
+      try {
+        await removeFuelInEntry(entry.id);
+        setDeleteError('');
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : 'Delete failed.');
+      }
     }
   }
 
-  function handleDeleteDipTest(entry: DipTestEntry) {
+  async function handleDeleteDipTest(entry: DipTestEntry) {
     const label = `${entry.tank} dip test for ${formatShiftDate(entry.shiftDate)}`;
 
     if (window.confirm(`Delete ${label}?`)) {
-      removeDipTest(entry.id);
+      try {
+        await removeDipTest(entry.id);
+        setDeleteError('');
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : 'Delete failed.');
+      }
     }
   }
 
-  function handleDeleteOpeningStock(entry: OpeningStockEntry) {
+  async function handleDeleteOpeningStock(entry: OpeningStockEntry) {
     const label = `${entry.tank} opening stock for ${formatShiftDate(entry.shiftDate)}`;
 
     if (window.confirm(`Delete ${label}?`)) {
-      removeOpeningStock(entry.id);
+      try {
+        await removeOpeningStock(entry.id);
+        setDeleteError('');
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : 'Delete failed.');
+      }
     }
   }
 
@@ -99,9 +124,9 @@ export function DailyEntryPage() {
           <p className="eyebrow">Daily operations</p>
           <h1>Daily Entry</h1>
           <p className="lede">
-            Record opening stock, nozzle readings, fuel-in movements, and tank dips for the
-            shift. Sale quantity is the difference between the current and previous reading;
-            purchases and testing are logged as added quantity.
+            Record opening stock, nozzle readings, fuel-in movements, and tank dips for the shift.
+            Sale quantity is the difference between the current and previous reading; purchases and
+            testing are logged as added quantity.
           </p>
         </div>
 
@@ -137,6 +162,7 @@ export function DailyEntryPage() {
         </div>
       </header>
 
+      {deleteError && <p role="alert">{deleteError}</p>}
       <div className="entry-tabs" role="tablist" aria-label="Daily entry sections">
         <button
           id="daily-entry-tab-nozzle"
@@ -211,12 +237,12 @@ export function DailyEntryPage() {
             </div>
           </div>
 
-          <NozzleEntryTable entries={nozzleEntries} onDelete={handleDeleteNozzleEntry} />
+          <NozzleEntryTable
+            entries={nozzleEntries}
+            onDelete={user?.role === 'admin' ? handleDeleteNozzleEntry : undefined}
+          />
 
-          <p className="storage-note">
-            Readings are saved automatically in this browser. The data layer can be moved to the
-            API without changing this screen.
-          </p>
+          <p className="storage-note">Records are saved in the shared database.</p>
         </section>
       </div>
 
@@ -241,16 +267,19 @@ export function DailyEntryPage() {
                 Fuel in log <span className="count-badge">{fuelInEntries.length}</span>
               </h2>
               <p className="muted">
-                Purchases add stock to a tank; testing records a measured draw from a nozzle.
-                Newest first.
+                Purchases add stock to a tank; testing records a measured draw from a nozzle. Newest
+                first.
               </p>
             </div>
           </div>
 
-          <FuelInTable entries={fuelInEntries} onDelete={handleDeleteFuelInEntry} />
+          <FuelInTable
+            entries={fuelInEntries}
+            onDelete={user?.role === 'admin' ? handleDeleteFuelInEntry : undefined}
+          />
 
           <p className="storage-note">
-            Fuel-in entries are saved automatically in this browser and kept as an append-only log.
+            Fuel-in entries are saved in the shared database and kept as an append-only log.
           </p>
         </section>
       </div>
@@ -272,16 +301,19 @@ export function DailyEntryPage() {
                 DIP test log <span className="count-badge">{dipTests.length}</span>
               </h2>
               <p className="muted">
-                Each saved dip keeps the tank size used at the time, so historical litre
-                conversions stay stable when a tank is edited. Newest first.
+                Each saved dip keeps the tank size used at the time, so historical litre conversions
+                stay stable when a tank is edited. Newest first.
               </p>
             </div>
           </div>
 
-          <DipTestTable entries={dipTests} onDelete={handleDeleteDipTest} />
+          <DipTestTable
+            entries={dipTests}
+            onDelete={user?.role === 'admin' ? handleDeleteDipTest : undefined}
+          />
 
           <p className="storage-note">
-            Dip tests are saved automatically in this browser and kept as a measurement log.
+            Dip tests are saved in the shared database and kept as a measurement log.
           </p>
         </section>
       </div>
@@ -299,10 +331,7 @@ export function DailyEntryPage() {
           onSave={saveOpeningStock}
         />
 
-        <section
-          className="panel records-panel"
-          aria-labelledby="opening-stock-records-heading"
-        >
+        <section className="panel records-panel" aria-labelledby="opening-stock-records-heading">
           <div className="panel-heading">
             <div>
               <p className="eyebrow">Stock log</p>
@@ -310,19 +339,19 @@ export function DailyEntryPage() {
                 Opening stock log <span className="count-badge">{openingStocks.length}</span>
               </h2>
               <p className="muted">
-                Each tank's earliest entry sets its starting balance. Stock Report calculates
-                later opening stock automatically from the previous day's closing stock.
+                Each tank's earliest entry sets its starting balance. Stock Report calculates later
+                opening stock automatically from the previous day's closing stock.
               </p>
             </div>
           </div>
 
           <OpeningStockTable
             entries={openingStocks}
-            onDelete={handleDeleteOpeningStock}
+            onDelete={user?.role === 'admin' ? handleDeleteOpeningStock : undefined}
           />
 
           <p className="storage-note">
-            Opening stock is saved automatically in this browser and kept as a daily stock log.
+            Opening stock is saved in the shared database and kept as a daily stock log.
           </p>
         </section>
       </div>

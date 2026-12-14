@@ -1,4 +1,5 @@
 export type NozzleEntry = {
+  machine?: string;
   id: string;
   /** ISO timestamp of when this reading was saved. */
   createdAt: string;
@@ -20,6 +21,7 @@ export type NozzleEntryDraft = Pick<
 export type FuelInPurpose = 'Purchase' | 'Testing';
 
 export type FuelInEntry = {
+  machine?: string;
   id: string;
   createdAt: string;
   shiftDate: string;
@@ -73,7 +75,4 @@ export type OpeningStockEntry = {
   qty: number;
 };
 
-export type OpeningStockDraft = Pick<
-  OpeningStockEntry,
-  'shiftDate' | 'tank' | 'fuel' | 'qty'
->;
+export type OpeningStockDraft = Pick<OpeningStockEntry, 'shiftDate' | 'tank' | 'fuel' | 'qty'>;

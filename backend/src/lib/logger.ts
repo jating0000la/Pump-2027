@@ -6,7 +6,16 @@ export const logger = pino({
   base: { service: 'pump-api' },
   timestamp: pino.stdTimeFunctions.isoTime,
   redact: {
-    paths: ['req.headers.authorization', 'req.headers.cookie'],
+    paths: [
+      'req.headers.authorization',
+      'req.headers.cookie',
+      'req.headers["x-csrf-token"]',
+      'res.headers["set-cookie"]',
+      'password',
+      'passwordHash',
+      'currentPassword',
+      'newPassword',
+    ],
     censor: '[redacted]',
   },
   transport:

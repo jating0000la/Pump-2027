@@ -1,4 +1,3 @@
-import { loadTanks } from '../tanks/tank-storage';
 import type { FuelRateRecord } from './types';
 
 export function formatRate(ratePerLiter: number): string {
@@ -45,21 +44,6 @@ export function todayIsoDate(): string {
   return local.toISOString().slice(0, 10);
 }
 
-export function loadTankFuelNames(): string[] {
-  const names = new Map<string, string>();
-
-  for (const tank of loadTanks()) {
-    const fuelName = tank.fuel.trim();
-    const key = fuelName.toLowerCase();
-
-    if (fuelName && !names.has(key)) {
-      names.set(key, fuelName);
-    }
-  }
-
-  return [...names.values()].sort((a, b) => a.localeCompare(b));
-}
-
 export function compareRateRecency(a: FuelRateRecord, b: FuelRateRecord): number {
   if (a.shiftDate !== b.shiftDate) {
     return a.shiftDate.localeCompare(b.shiftDate);
@@ -91,16 +75,12 @@ export function findRateForShift(
   const key = fuelName.toLowerCase();
 
   return (
-    rates.find(
-      (rate) => rate.fuelName.toLowerCase() === key && rate.shiftDate === shiftDate,
-    ) ?? null
+    rates.find((rate) => rate.fuelName.toLowerCase() === key && rate.shiftDate === shiftDate) ??
+    null
   );
 }
 
-export function getDisplayFuelNames(
-  tankFuelNames: string[],
-  rates: FuelRateRecord[],
-): string[] {
+export function getDisplayFuelNames(tankFuelNames: string[], rates: FuelRateRecord[]): string[] {
   const names = new Map<string, string>();
 
   for (const fuelName of tankFuelNames) {

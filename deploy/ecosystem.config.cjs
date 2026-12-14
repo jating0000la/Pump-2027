@@ -25,6 +25,7 @@ module.exports = {
       env_file: path.join(repoRoot, 'backend', '.env'),
       env: {
         NODE_ENV: 'production',
+        HOST: '127.0.0.1',
       },
       autorestart: true,
       watch: false,

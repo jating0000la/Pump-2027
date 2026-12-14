@@ -5,12 +5,17 @@ import { defineConfig } from 'drizzle-kit';
 
 const backendDir = fileURLToPath(new URL('.', import.meta.url));
 
-loadDotenv({ path: path.join(backendDir, '.env'), quiet: true });
+loadDotenv({
+  path: [path.join(backendDir, '.env.migrations'), path.join(backendDir, '.env')],
+  quiet: true,
+});
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.MIGRATION_DATABASE_URL || process.env.DATABASE_URL;
 
 if (!databaseUrl) {
-  throw new Error('DATABASE_URL is required to run drizzle-kit. Copy backend/.env.example to backend/.env.');
+  throw new Error(
+    'DATABASE_URL is required to run drizzle-kit. Copy backend/.env.example to backend/.env.',
+  );
 }
 
 export default defineConfig({

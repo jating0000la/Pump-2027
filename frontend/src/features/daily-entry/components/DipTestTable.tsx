@@ -11,7 +11,7 @@ import type { DipTestEntry } from '../types';
 
 type DipTestTableProps = {
   entries: DipTestEntry[];
-  onDelete: (entry: DipTestEntry) => void;
+  onDelete?: (entry: DipTestEntry) => void;
 };
 
 export function DipTestTable({ entries, onDelete }: DipTestTableProps) {
@@ -74,10 +74,7 @@ export function DipTestTable({ entries, onDelete }: DipTestTableProps) {
                 <td>
                   <div className="fill-cell">
                     <span className="fill-meter" aria-hidden="true">
-                      <span
-                        className="fill-meter-fill"
-                        style={{ width: `${fillPercent}%` }}
-                      />
+                      <span className="fill-meter-fill" style={{ width: `${fillPercent}%` }} />
                     </span>
                     <span className="fill-value">{formatPercent(fillPercent)}</span>
                   </div>
@@ -89,7 +86,8 @@ export function DipTestTable({ entries, onDelete }: DipTestTableProps) {
                     aria-label={`Delete ${entry.tank} dip test for ${formatShiftDate(
                       entry.shiftDate,
                     )}`}
-                    onClick={() => onDelete(entry)}
+                    disabled={!onDelete}
+                    onClick={() => onDelete?.(entry)}
                   >
                     Delete
                   </button>

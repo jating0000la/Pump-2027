@@ -8,14 +8,18 @@
     "dev": "tsx watch --clear-screen=false src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --enable-source-maps dist/index.js",
-    "typecheck": "tsc -p tsconfig.json",
-    "lint": "oxlint src",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.scripts.json",
+    "lint": "oxlint src scripts",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:provision": "node scripts/provision-db.mjs",
+    "admin:create": "tsx scripts/admin.ts",
+    "admin:reset": "tsx scripts/admin.ts --reset",
+    "test:integration": "node scripts/test-integration.mjs"
   },
   "dependencies": {
     "compression": "^1.8.2",

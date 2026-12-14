@@ -1,4 +1,4 @@
-import { loadTanks } from '../tanks/tank-storage';
+import type { TankRecord } from '../tanks/types';
 
 export type TankOption = {
   tank: string;
@@ -19,9 +19,7 @@ export type DailyEntryOptions = {
 };
 
 /** Build the tank and nozzle pickers from the Tank Master mappings. */
-export function loadDailyEntryOptions(): DailyEntryOptions {
-  const tanks = loadTanks();
-
+export function loadDailyEntryOptions(tanks: TankRecord[]): DailyEntryOptions {
   const tankOptions: TankOption[] = tanks
     .map((tank) => ({
       tank: tank.name,
@@ -49,10 +47,7 @@ export function loadDailyEntryOptions(): DailyEntryOptions {
   return { tanks: tankOptions, nozzles: nozzleOptions };
 }
 
-export function findNozzleOption(
-  options: NozzleOption[],
-  nozzle: string,
-): NozzleOption | null {
+export function findNozzleOption(options: NozzleOption[], nozzle: string): NozzleOption | null {
   const key = nozzle.trim().toLowerCase();
   return options.find((option) => option.nozzle.toLowerCase() === key) ?? null;
 }

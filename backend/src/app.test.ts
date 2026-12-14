@@ -16,22 +16,22 @@ describe('GET /api/health', () => {
   });
 });
 
-describe('unknown API routes', () => {
-  it('returns a JSON 404 response', async () => {
-    const response = await request(app).get('/api/does-not-exist').expect(404);
+describe('protected API routes', () => {
+  it('requires authentication before reading records', async () => {
+    const response = await request(app).get('/api/nozzle-entries').expect(401);
 
     expect(response.body).toMatchObject({
-      error: { code: 'NOT_FOUND' },
+      error: { code: 'UNAUTHENTICATED' },
     });
   });
 });
 
 describe('request validation', () => {
-  it('rejects an invalid task body before touching the database', async () => {
-    const response = await request(app).post('/api/tasks').send({ title: '' }).expect(400);
+  it('rejects cross-site writes before touching the database', async () => {
+    const response = await request(app).post('/api/tanks').send({ title: '' }).expect(403);
 
     expect(response.body).toMatchObject({
-      error: { code: 'VALIDATION_ERROR' },
+      error: { code: 'ORIGIN_FORBIDDEN' },
     });
   });
 });

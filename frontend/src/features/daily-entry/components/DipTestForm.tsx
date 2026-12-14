@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { PageLink as Link } from '../../../components/PageLink';
 import {
   calculateCapacityLiters,
   calculateDipVolumeLiters,
@@ -28,10 +28,12 @@ type DipTestFormErrors = Partial<Record<keyof DipTestFormValues, string>>;
 
 type DipTestFormProps = {
   tankOptions: TankOption[];
-  onSave: (draft: DipTestDraft) => void;
+  onSave: (draft: DipTestDraft) => Promise<void>;
 };
 
 export function DipTestForm({ tankOptions, onSave }: DipTestFormProps) {
+  const [busy, setBusy] = useState(false);
+  const [requestError, setRequestError] = useState('');
   const [values, setValues] = useState<DipTestFormValues>(() => ({
     shiftDate: todayIsoDate(),
     tank: '',
@@ -55,11 +57,7 @@ export function DipTestForm({ tankOptions, onSave }: DipTestFormProps) {
     parsedDip >= 0 &&
     parsedDip <= selectedTank.diameterCm
       ? roundTo(
-          calculateDipVolumeLiters(
-            selectedTank.diameterCm,
-            selectedTank.lengthCm,
-            parsedDip,
-          ),
+          calculateDipVolumeLiters(selectedTank.diameterCm, selectedTank.lengthCm, parsedDip),
           3,
         )
       : null;
@@ -70,9 +68,7 @@ export function DipTestForm({ tankOptions, onSave }: DipTestFormProps) {
 
   function updateField(field: keyof DipTestFormValues, value: string) {
     setValues((current) =>
-      field === 'tank'
-        ? { ...current, tank: value, dipCm: '' }
-        : { ...current, [field]: value },
+      field === 'tank' ? { ...current, tank: value, dipCm: '' } : { ...current, [field]: value },
     );
     setFeedback(null);
     setErrors((current) => {
@@ -91,8 +87,10 @@ export function DipTestForm({ tankOptions, onSave }: DipTestFormProps) {
     });
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
+    setRequestError('');
 
     const nextErrors: DipTestFormErrors = {};
     const shiftDate = values.shiftDate.trim();
@@ -133,23 +131,27 @@ export function DipTestForm({ tankOptions, onSave }: DipTestFormProps) {
     }
 
     const dipLiters = roundTo(
-      calculateDipVolumeLiters(
-        selectedTank.diameterCm,
-        selectedTank.lengthCm,
-        roundedDip,
-      ),
+      calculateDipVolumeLiters(selectedTank.diameterCm, selectedTank.lengthCm, roundedDip),
       3,
     );
     const nextFillPercent = calculateFillPercent(dipLiters, capacityLiters);
 
-    onSave({
-      shiftDate,
-      tank: selectedTank.tank,
-      fuel: selectedTank.fuel,
-      diameterCm: selectedTank.diameterCm,
-      lengthCm: selectedTank.lengthCm,
-      dipCm: roundedDip,
-    });
+    setBusy(true);
+    try {
+      await onSave({
+        shiftDate,
+        tank: selectedTank.tank,
+        fuel: selectedTank.fuel,
+        diameterCm: selectedTank.diameterCm,
+        lengthCm: selectedTank.lengthCm,
+        dipCm: roundedDip,
+      });
+    } catch (err) {
+      setRequestError(err instanceof Error ? err.message : 'Save failed.');
+      return;
+    } finally {
+      setBusy(false);
+    }
 
     setValues((current) => ({ ...current, dipCm: '' }));
     setFeedback(
@@ -174,169 +176,176 @@ export function DipTestForm({ tankOptions, onSave }: DipTestFormProps) {
       </div>
 
       <form onSubmit={handleSubmit} noValidate>
-        <div className="form-grid form-grid-3">
-          <label className="field" htmlFor="dip-test-shift">
-            <span className="field-label">
-              Shift date <em>*</em>
-            </span>
-            <input
-              id="dip-test-shift"
-              type="date"
-              max={todayIsoDate()}
-              value={values.shiftDate}
-              aria-invalid={Boolean(errors.shiftDate)}
-              aria-describedby={errors.shiftDate ? 'dip-test-shift-error' : undefined}
-              onChange={(event) => updateField('shiftDate', event.target.value)}
-            />
-            {errors.shiftDate && (
-              <span className="field-error" id="dip-test-shift-error" role="alert">
-                {errors.shiftDate}
+        {requestError && (
+          <p role="alert" className="form-notice">
+            {requestError}
+          </p>
+        )}
+        <fieldset className="pending-fields" disabled={busy}>
+          <div className="form-grid form-grid-3">
+            <label className="field" htmlFor="dip-test-shift">
+              <span className="field-label">
+                Shift date <em>*</em>
               </span>
-            )}
-          </label>
-
-          <label className="field" htmlFor="dip-test-tank">
-            <span className="field-label">
-              Tank <em>*</em>
-            </span>
-            <select
-              id="dip-test-tank"
-              value={values.tank}
-              disabled={!hasTanks}
-              aria-invalid={Boolean(errors.tank)}
-              aria-describedby={errors.tank ? 'dip-test-tank-error' : 'dip-test-tank-hint'}
-              onChange={(event) => updateField('tank', event.target.value)}
-            >
-              <option value="">{hasTanks ? 'Select a tank' : 'No tanks in Tank Master'}</option>
-              {tankOptions.map((option) => (
-                <option key={option.tank} value={option.tank}>
-                  {option.tank} · {option.fuel}
-                </option>
-              ))}
-            </select>
-            {errors.tank ? (
-              <span className="field-error" id="dip-test-tank-error" role="alert">
-                {errors.tank}
-              </span>
-            ) : (
-              <span className="field-hint" id="dip-test-tank-hint">
-                Fuel and tank size come from Tank Master.
-              </span>
-            )}
-          </label>
-
-          <div className="field">
-            <span className="field-label">Fuel</span>
-            <div className="static-value">
-              {selectedTank?.fuel ?? 'Auto-filled from tank'}
-            </div>
-          </div>
-
-          <div className="field">
-            <span className="field-label">Tank size</span>
-            <div className="static-value">
-              {selectedTank
-                ? `Ø ${formatDipCm(selectedTank.diameterCm)} × ${formatDipCm(
-                    selectedTank.lengthCm,
-                  )} cm`
-                : 'Auto-filled from tank'}
-            </div>
-          </div>
-
-          <div className="field">
-            <span className="field-label">Capacity</span>
-            <div className="static-value">
-              {capacityLiters === null ? 'Auto-filled from tank' : `${formatQty(capacityLiters)} L`}
-            </div>
-          </div>
-
-          <label className="field" htmlFor="dip-test-dip">
-            <span className="field-label">
-              Dip reading (cm) <em>*</em>
-            </span>
-            <input
-              id="dip-test-dip"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              max={selectedTank?.diameterCm}
-              step="0.1"
-              value={values.dipCm}
-              placeholder="e.g. 87.5"
-              aria-invalid={Boolean(errors.dipCm)}
-              aria-describedby={errors.dipCm ? 'dip-test-dip-error' : 'dip-test-dip-hint'}
-              onChange={(event) => updateField('dipCm', event.target.value)}
-            />
-            {errors.dipCm ? (
-              <span className="field-error" id="dip-test-dip-error" role="alert">
-                {errors.dipCm}
-              </span>
-            ) : (
-              <span className="field-hint" id="dip-test-dip-hint">
-                Fuel depth measured from the tank bottom.
-              </span>
-            )}
-          </label>
-        </div>
-
-        <div
-          className={`dip-result${dipPreview === null ? ' dip-result-empty' : ''}`}
-          aria-live="polite"
-        >
-          <div className="dip-result-copy">
-            <span className="dip-result-label">Fuel in tank</span>
-            <strong>
-              {dipPreview === null ? (
-                '—'
-              ) : (
-                <>
-                  {formatReading(dipPreview)} <small>L</small>
-                </>
-              )}
-            </strong>
-            <span className="dip-result-meta">
-              {dipPreview === null || fillPercent === null || capacityLiters === null
-                ? 'Select a tank and enter a dip reading to convert it.'
-                : `${formatPercent(fillPercent)} of ${formatQty(capacityLiters)} L capacity`}
-            </span>
-          </div>
-
-          <div className="dip-gauge-block" aria-hidden="true">
-            <div className="dip-gauge">
-              <span
-                className="dip-gauge-fill"
-                style={{ width: `${fillPercent === null ? 0 : fillPercent}%` }}
+              <input
+                id="dip-test-shift"
+                type="date"
+                max={todayIsoDate()}
+                value={values.shiftDate}
+                aria-invalid={Boolean(errors.shiftDate)}
+                aria-describedby={errors.shiftDate ? 'dip-test-shift-error' : undefined}
+                onChange={(event) => updateField('shiftDate', event.target.value)}
               />
+              {errors.shiftDate && (
+                <span className="field-error" id="dip-test-shift-error" role="alert">
+                  {errors.shiftDate}
+                </span>
+              )}
+            </label>
+
+            <label className="field" htmlFor="dip-test-tank">
+              <span className="field-label">
+                Tank <em>*</em>
+              </span>
+              <select
+                id="dip-test-tank"
+                value={values.tank}
+                disabled={!hasTanks}
+                aria-invalid={Boolean(errors.tank)}
+                aria-describedby={errors.tank ? 'dip-test-tank-error' : 'dip-test-tank-hint'}
+                onChange={(event) => updateField('tank', event.target.value)}
+              >
+                <option value="">{hasTanks ? 'Select a tank' : 'No tanks in Tank Master'}</option>
+                {tankOptions.map((option) => (
+                  <option key={option.tank} value={option.tank}>
+                    {option.tank} · {option.fuel}
+                  </option>
+                ))}
+              </select>
+              {errors.tank ? (
+                <span className="field-error" id="dip-test-tank-error" role="alert">
+                  {errors.tank}
+                </span>
+              ) : (
+                <span className="field-hint" id="dip-test-tank-hint">
+                  Fuel and tank size come from Tank Master.
+                </span>
+              )}
+            </label>
+
+            <div className="field">
+              <span className="field-label">Fuel</span>
+              <div className="static-value">{selectedTank?.fuel ?? 'Auto-filled from tank'}</div>
             </div>
-            <div className="dip-gauge-scale">
-              <span>0 cm</span>
-              <span>{selectedTank ? `${formatDipCm(selectedTank.diameterCm)} cm` : '— cm'}</span>
+
+            <div className="field">
+              <span className="field-label">Tank size</span>
+              <div className="static-value">
+                {selectedTank
+                  ? `Ø ${formatDipCm(selectedTank.diameterCm)} × ${formatDipCm(
+                      selectedTank.lengthCm,
+                    )} cm`
+                  : 'Auto-filled from tank'}
+              </div>
+            </div>
+
+            <div className="field">
+              <span className="field-label">Capacity</span>
+              <div className="static-value">
+                {capacityLiters === null
+                  ? 'Auto-filled from tank'
+                  : `${formatQty(capacityLiters)} L`}
+              </div>
+            </div>
+
+            <label className="field" htmlFor="dip-test-dip">
+              <span className="field-label">
+                Dip reading (cm) <em>*</em>
+              </span>
+              <input
+                id="dip-test-dip"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max={selectedTank?.diameterCm}
+                step="0.1"
+                value={values.dipCm}
+                placeholder="e.g. 87.5"
+                aria-invalid={Boolean(errors.dipCm)}
+                aria-describedby={errors.dipCm ? 'dip-test-dip-error' : 'dip-test-dip-hint'}
+                onChange={(event) => updateField('dipCm', event.target.value)}
+              />
+              {errors.dipCm ? (
+                <span className="field-error" id="dip-test-dip-error" role="alert">
+                  {errors.dipCm}
+                </span>
+              ) : (
+                <span className="field-hint" id="dip-test-dip-hint">
+                  Fuel depth measured from the tank bottom.
+                </span>
+              )}
+            </label>
+          </div>
+
+          <div
+            className={`dip-result${dipPreview === null ? ' dip-result-empty' : ''}`}
+            aria-live="polite"
+          >
+            <div className="dip-result-copy">
+              <span className="dip-result-label">Fuel in tank</span>
+              <strong>
+                {dipPreview === null ? (
+                  '—'
+                ) : (
+                  <>
+                    {formatReading(dipPreview)} <small>L</small>
+                  </>
+                )}
+              </strong>
+              <span className="dip-result-meta">
+                {dipPreview === null || fillPercent === null || capacityLiters === null
+                  ? 'Select a tank and enter a dip reading to convert it.'
+                  : `${formatPercent(fillPercent)} of ${formatQty(capacityLiters)} L capacity`}
+              </span>
+            </div>
+
+            <div className="dip-gauge-block" aria-hidden="true">
+              <div className="dip-gauge">
+                <span
+                  className="dip-gauge-fill"
+                  style={{ width: `${fillPercent === null ? 0 : fillPercent}%` }}
+                />
+              </div>
+              <div className="dip-gauge-scale">
+                <span>0 cm</span>
+                <span>{selectedTank ? `${formatDipCm(selectedTank.diameterCm)} cm` : '— cm'}</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {!hasTanks && (
-          <p className="form-notice">
-            No tanks found. Add a horizontal tank with its diameter and length in Tank Master
-            before running a dip test.
-          </p>
-        )}
+          {!hasTanks && (
+            <p className="form-notice">
+              No tanks found. Add a horizontal tank with its diameter and length in Tank Master
+              before running a dip test.
+            </p>
+          )}
 
-        {feedback && (
-          <p className="form-success" role="status">
-            {feedback}
-          </p>
-        )}
+          {feedback && (
+            <p className="form-success" role="status">
+              {feedback}
+            </p>
+          )}
 
-        <div className="form-actions">
-          <button className="button button-primary" type="submit" disabled={!hasTanks}>
-            Save dip test
-          </button>
-          <span className="form-actions-spacer" />
-          <Link className="button" to="/tank-master">
-            Manage tanks
-          </Link>
-        </div>
+          <div className="form-actions">
+            <button className="button button-primary" type="submit" disabled={!hasTanks}>
+              Save dip test
+            </button>
+            <span className="form-actions-spacer" />
+            <Link className="button" to="/tank-master">
+              Manage tanks
+            </Link>
+          </div>
+        </fieldset>
       </form>
     </section>
   );
