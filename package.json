@@ -1,0 +1,33 @@
+{
+  "name": "pump-2027",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pump 2027 foundation: React frontend, Express API, PostgreSQL, PM2 and Caddy.",
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "lint": "npm run lint -w backend && npm run lint -w frontend",
+    "test": "npm run test -w backend && npm run test -w frontend",
+    "db:generate": "npm run db:generate -w backend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:push": "npm run db:push -w backend",
+    "db:studio": "npm run db:studio -w backend",
+    "pm2:start": "pm2 start deploy/ecosystem.config.cjs",
+    "pm2:reload": "pm2 reload deploy/ecosystem.config.cjs",
+    "pm2:stop": "pm2 delete pump-api",
+    "pm2:status": "pm2 status",
+    "pm2:logs": "pm2 logs pump-api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
